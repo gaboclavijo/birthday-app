@@ -77,7 +77,17 @@
             color: #1f2937;
         }
         
-        .form-group input {
+        .form-row {
+            display: flex;
+            gap: 0.75rem;
+        }
+        
+        .form-row .form-group {
+            flex: 1;
+            margin-bottom: 0;
+        }
+        
+        .form-group input, .form-group select {
             width: 100%;
             padding: 0.75rem;
             font-size: 16px;
@@ -88,7 +98,7 @@
             font-family: inherit;
         }
         
-        .form-group input:focus {
+        .form-group input:focus, .form-group select:focus {
             outline: none;
             border-color: #3b82f6;
             box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
@@ -166,12 +176,6 @@
             font-size: 14px;
             color: #6b7280;
             margin-bottom: 0.25rem;
-        }
-        
-        .birthday-age {
-            font-size: 13px;
-            color: #9ca3af;
-            margin-bottom: 0.5rem;
         }
         
         .birthday-link {
@@ -292,6 +296,35 @@
         .install-banner button:active {
             background: #2563eb;
         }
+
+        .months-list {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .month-btn {
+            padding: 0.5rem;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            background: white;
+            color: #1f2937;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 500;
+            transition: all 0.2s;
+        }
+
+        .month-btn.selected {
+            background: #3b82f6;
+            color: white;
+            border-color: #3b82f6;
+        }
+
+        .month-btn:active {
+            opacity: 0.8;
+        }
     </style>
 </head>
 <body>
@@ -303,7 +336,7 @@
 
         <div class="header">
             <h1>🎂 Cumpleaños</h1>
-            <p>Nunca olvides un cumpleaños</p>
+            <p>Gestiona tus cumpleaños</p>
         </div>
         
         <div class="form-section">
@@ -311,10 +344,17 @@
                 <label for="nameInput">Nombre de la persona</label>
                 <input type="text" id="nameInput" placeholder="Ej: Juan García">
             </div>
+
             <div class="form-group">
-                <label for="dateInput">Fecha de cumpleaños</label>
-                <input type="date" id="dateInput">
+                <label>Mes de cumpleaños</label>
+                <div class="months-list" id="monthsList"></div>
             </div>
+
+            <div class="form-group">
+                <label for="dayInput">Día del mes</label>
+                <input type="number" id="dayInput" min="1" max="31" placeholder="1-31">
+            </div>
+
             <div class="button-group">
                 <button class="btn btn-primary" onclick="addBirthday()">Agregar cumpleaños</button>
                 <button class="btn btn-secondary" onclick="showExportInfo()">Exportar a Google</button>
@@ -328,8 +368,12 @@
     </div>
 
     <script>
-        const STORAGE_KEY = 'birthdays_data';
+        const STORAGE_KEY = 'birthdays_data_v2';
         let deferredPrompt;
+        let selectedMonth = null;
+
+        const monthNames = ['Enero', 'Febrero', 'Marzo', 'Abril', 'Mayo', 'Junio', 
+                           'Julio', 'Agosto', 'Septiembre', 'Octubre', 'Noviembre', 'Diciembre'];
 
         // Registrar Service Worker
         if ('serviceWorker' in navigator) {
@@ -350,12 +394,31 @@
                 deferredPrompt.prompt();
                 deferredPrompt.userChoice.then((choiceResult) => {
                     if (choiceResult.outcome === 'accepted') {
-                        console.log('App instalada');
                         document.getElementById('installBanner').classList.remove('show');
                     }
                     deferredPrompt = null;
                 });
             }
+        }
+
+        // Crear selectores de mes
+        function initMonthSelectors() {
+            const monthsList = document.getElementById('monthsList');
+            monthsList.innerHTML = monthNames.map((month, index) => 
+                `<button class="month-btn" onclick="selectMonth(${index})">${month}</button>`
+            ).join('');
+        }
+
+        function selectMonth(monthIndex) {
+            selectedMonth = monthIndex;
+            const buttons = document.querySelectorAll('.month-btn');
+            buttons.forEach((btn, i) => {
+                if (i === monthIndex) {
+                    btn.classList.add('selected');
+                } else {
+                    btn.classList.remove('selected');
+                }
+            });
         }
 
         function loadBirthdays() {
@@ -367,40 +430,32 @@
             localStorage.setItem(STORAGE_KEY, JSON.stringify(birthdays));
         }
 
-        function calculateAge(birthDate) {
+        function getDaysUntilBirthday(month, day) {
             const today = new Date();
-            const birth = new Date(birthDate);
-            let age = today.getFullYear() - birth.getFullYear();
-            const monthDiff = today.getMonth() - birth.getMonth();
-            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
-                age--;
+            const currentMonth = today.getMonth();
+            const currentDay = today.getDate();
+
+            // Calcular próximo cumpleaños
+            let daysUntil;
+            if (month > currentMonth || (month === currentMonth && day >= currentDay)) {
+                // Cumpleaños este año
+                const thisYearBday = new Date(today.getFullYear(), month, day);
+                daysUntil = Math.ceil((thisYearBday - today) / (1000 * 60 * 60 * 24));
+            } else {
+                // Cumpleaños próximo año
+                const nextYearBday = new Date(today.getFullYear() + 1, month, day);
+                daysUntil = Math.ceil((nextYearBday - today) / (1000 * 60 * 60 * 24));
             }
-            return age;
+            return daysUntil;
         }
 
-        function getDaysUntilBirthday(birthDate) {
+        function isToday(month, day) {
             const today = new Date();
-            const birth = new Date(birthDate);
-            const thisYearBday = new Date(today.getFullYear(), birth.getMonth(), birth.getDate());
-            
-            if (thisYearBday < today) {
-                thisYearBday.setFullYear(today.getFullYear() + 1);
-            }
-            
-            const diff = thisYearBday - today;
-            return Math.ceil(diff / (1000 * 60 * 60 * 24));
+            return today.getDate() === day && today.getMonth() === month;
         }
 
-        function isToday(birthDate) {
-            const today = new Date();
-            const birth = new Date(birthDate);
-            return today.getDate() === birth.getDate() && 
-                   today.getMonth() === birth.getMonth();
-        }
-
-        function formatDate(dateString) {
-            const options = { day: 'numeric', month: 'long', year: 'numeric' };
-            return new Date(dateString + 'T00:00:00').toLocaleDateString('es-ES', options);
+        function formatDate(month, day) {
+            return `${day} de ${monthNames[month]}`;
         }
 
         function showNotification(message) {
@@ -413,22 +468,24 @@
 
         function addBirthday() {
             const nameInput = document.getElementById('nameInput');
-            const dateInput = document.getElementById('dateInput');
+            const dayInput = document.getElementById('dayInput');
             
             const name = nameInput.value.trim();
-            const date = dateInput.value;
+            const day = parseInt(dayInput.value);
             
-            if (!name || !date) {
-                alert('Por favor completa todos los campos');
+            if (!name || !day || day < 1 || day > 31 || selectedMonth === null) {
+                alert('Por favor completa todos los campos correctamente');
                 return;
             }
             
             const birthdays = loadBirthdays();
-            birthdays.push({ name, date, id: Date.now() });
+            birthdays.push({ name, month: selectedMonth, day, id: Date.now() });
             saveBirthdays(birthdays);
             
             nameInput.value = '';
-            dateInput.value = '';
+            dayInput.value = '';
+            selectedMonth = null;
+            document.querySelectorAll('.month-btn').forEach(btn => btn.classList.remove('selected'));
             
             showNotification('✓ ' + name + ' agregado a tu lista');
             renderBirthdays();
@@ -444,16 +501,13 @@
             }
         }
 
-        function generateGoogleCalendarLink(name, date) {
-            const birth = new Date(date);
-            const startDate = new Date(new Date().getFullYear(), birth.getMonth(), birth.getDate());
+        function generateGoogleCalendarLink(name, month, day) {
+            const year = new Date().getFullYear();
+            const monthStr = String(month + 1).padStart(2, '0');
+            const dayStr = String(day).padStart(2, '0');
             
-            const year = startDate.getFullYear();
-            const month = String(startDate.getMonth() + 1).padStart(2, '0');
-            const day = String(startDate.getDate()).padStart(2, '0');
-            
-            const startDateTime = year + month + day;
-            const endDateTime = year + month + String(parseInt(day) + 1).padStart(2, '0');
+            const startDateTime = year + monthStr + dayStr;
+            const endDateTime = year + monthStr + String(day + 1).padStart(2, '0');
             
             const title = 'Cumpleaños ' + name;
             const description = 'Recordatorio de cumpleaños';
@@ -478,7 +532,7 @@
             let message = 'Para exportar a Google Calendar, haz clic en los botones de exportación en cada cumpleaño.\n\nSe abrirá Google Calendar pre-llenado con:\n- Nombre y fecha\n- Repetición anual\n- Todo el día\n\nSolo necesitas guardar el evento.\n\nCumpleaños disponibles:\n';
             
             birthdays.forEach(b => {
-                message += '\n✓ ' + b.name + ' (' + formatDate(b.date) + ')';
+                message += '\n✓ ' + b.name + ' (' + formatDate(b.month, b.day) + ')';
             });
             
             alert(message);
@@ -494,14 +548,13 @@
             }
             
             const sorted = birthdays.sort((a, b) => {
-                return getDaysUntilBirthday(a.date) - getDaysUntilBirthday(b.date);
+                return getDaysUntilBirthday(a.month, a.day) - getDaysUntilBirthday(b.month, b.day);
             });
             
             list.innerHTML = sorted.map(birthday => {
-                const daysLeft = getDaysUntilBirthday(birthday.date);
-                const age = calculateAge(birthday.date);
-                const today = isToday(birthday.date);
-                const googleLink = generateGoogleCalendarLink(birthday.name, birthday.date);
+                const daysLeft = getDaysUntilBirthday(birthday.month, birthday.day);
+                const today = isToday(birthday.month, birthday.day);
+                const googleLink = generateGoogleCalendarLink(birthday.name, birthday.month, birthday.day);
                 
                 return `
                     <div class="birthday-card">
@@ -510,8 +563,7 @@
                                 ${birthday.name}
                                 ${today ? '<span class="today-badge">¡HOY!</span>' : ''}
                             </div>
-                            <div class="birthday-date">${formatDate(birthday.date)}</div>
-                            <div class="birthday-age">Cumplirá ${age + 1} años</div>
+                            <div class="birthday-date">${formatDate(birthday.month, birthday.day)}</div>
                             <a href="${googleLink}" target="_blank" class="birthday-link">Exportar a Google Calendar →</a>
                         </div>
                         <div style="text-align: right; min-width: 80px;">
@@ -524,6 +576,8 @@
             }).join('');
         }
 
+        // Inicializar
+        initMonthSelectors();
         renderBirthdays();
     </script>
 </body>
