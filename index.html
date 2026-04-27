@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#3B82F6">
+    <meta name="description" content="Aplicación para gestionar y recordar cumpleaños">
+    <link rel="manifest" href="manifest.json">
+    <link rel="icon" type="image/png" sizes="192x192" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%233B82F6' width='192' height='192'/><text x='96' y='120' font-size='100' font-weight='bold' text-anchor='middle' fill='white' font-family='Arial'>🎂</text></svg>">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 192 192'><rect fill='%233B82F6' width='192' height='192'/><text x='96' y='120' font-size='100' font-weight='bold' text-anchor='middle' fill='white' font-family='Arial'>🎂</text></svg>">
+    <title>Recordatorio de Cumpleaños</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        html, body {
+            width: 100%;
+            height: 100%;
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', sans-serif;
+            background-color: #f9fafb;
+            color: #1f2937;
+        }
+        
+        body {
+            display: flex;
+            flex-direction: column;
+        }
+        
+        .container {
+            flex: 1;
+            overflow-y: auto;
+            padding: 1rem;
+            max-width: 600px;
+            margin: 0 auto;
+            width: 100%;
+        }
+        
+        .header {
+            text-align: center;
+            margin-bottom: 1.5rem;
+            padding: 1rem 0;
+        }
+        
+        .header h1 {
+            font-size: 24px;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: #1f2937;
+        }
+        
+        .header p {
+            font-size: 14px;
+            color: #6b7280;
+        }
+        
+        .form-section {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .form-group {
+            margin-bottom: 1rem;
+        }
+        
+        .form-group label {
+            display: block;
+            font-size: 14px;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            color: #1f2937;
+        }
+        
+        .form-group input {
+            width: 100%;
+            padding: 0.75rem;
+            font-size: 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 8px;
+            background: white;
+            color: #1f2937;
+            font-family: inherit;
+        }
+        
+        .form-group input:focus {
+            outline: none;
+            border-color: #3b82f6;
+            box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
+        }
+        
+        .button-group {
+            display: flex;
+            gap: 0.75rem;
+            margin-top: 1.5rem;
+        }
+        
+        .btn {
+            flex: 1;
+            padding: 0.75rem;
+            font-size: 16px;
+            font-weight: 500;
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            font-family: inherit;
+        }
+        
+        .btn-primary {
+            background-color: #3b82f6;
+            color: white;
+        }
+        
+        .btn-primary:active {
+            background-color: #2563eb;
+        }
+        
+        .btn-secondary {
+            background-color: white;
+            color: #3b82f6;
+            border: 1px solid #3b82f6;
+        }
+        
+        .btn-secondary:active {
+            background-color: #f0f9ff;
+        }
+        
+        .section-title {
+            font-size: 16px;
+            font-weight: 500;
+            margin-bottom: 1rem;
+            color: #1f2937;
+            padding: 0 0.5rem;
+        }
+        
+        .birthday-card {
+            background: white;
+            border: 1px solid #e5e7eb;
+            border-radius: 12px;
+            padding: 1rem;
+            margin-bottom: 0.75rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+        
+        .birthday-info {
+            flex: 1;
+        }
+        
+        .birthday-name {
+            font-size: 16px;
+            font-weight: 500;
+            color: #1f2937;
+            margin-bottom: 0.25rem;
+        }
+        
+        .birthday-date {
+            font-size: 14px;
+            color: #6b7280;
+            margin-bottom: 0.25rem;
+        }
+        
+        .birthday-age {
+            font-size: 13px;
+            color: #9ca3af;
+            margin-bottom: 0.5rem;
+        }
+        
+        .birthday-link {
+            font-size: 12px;
+            color: #3b82f6;
+            text-decoration: none;
+            font-weight: 500;
+        }
+        
+        .birthday-countdown {
+            text-align: right;
+            min-width: 80px;
+        }
+        
+        .days-left {
+            font-size: 18px;
+            font-weight: 500;
+            color: #3b82f6;
+            margin-bottom: 0.25rem;
+        }
+        
+        .days-label {
+            font-size: 12px;
+            color: #6b7280;
+            margin-bottom: 0.5rem;
+        }
+        
+        .btn-delete {
+            background: none;
+            border: none;
+            color: #ef4444;
+            cursor: pointer;
+            font-size: 18px;
+            padding: 0.5rem;
+            margin-left: 0.5rem;
+        }
+        
+        .empty-state {
+            text-align: center;
+            padding: 2rem 1rem;
+            color: #6b7280;
+        }
+        
+        .empty-state-icon {
+            font-size: 48px;
+            margin-bottom: 1rem;
+            display: block;
+        }
+        
+        .notification {
+            position: fixed;
+            top: 1rem;
+            right: 1rem;
+            background: #10b981;
+            color: white;
+            padding: 1rem;
+            border-radius: 8px;
+            font-size: 14px;
+            animation: slideIn 0.3s ease-out;
+            z-index: 1000;
+            max-width: 300px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .today-badge {
+            display: inline-block;
+            background: #f59e0b;
+            color: white;
+            padding: 0.25rem 0.5rem;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: 500;
+            margin-left: 0.5rem;
+        }
+
+        .install-banner {
+            background: #dbeafe;
+            border: 1px solid #93c5fd;
+            border-radius: 8px;
+            padding: 1rem;
+            margin-bottom: 1.5rem;
+            text-align: center;
+            display: none;
+        }
+
+        .install-banner.show {
+            display: block;
+        }
+
+        .install-banner p {
+            font-size: 14px;
+            color: #1e40af;
+            margin-bottom: 0.75rem;
+        }
+
+        .install-banner button {
+            background: #3b82f6;
+            color: white;
+            padding: 0.5rem 1rem;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 500;
+            font-size: 14px;
+        }
+
+        .install-banner button:active {
+            background: #2563eb;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="install-banner" id="installBanner">
+            <p>Instalar como app en tu teléfono</p>
+            <button onclick="installApp()">Instalar ahora</button>
+        </div>
+
+        <div class="header">
+            <h1>🎂 Cumpleaños</h1>
+            <p>Nunca olvides un cumpleaños</p>
+        </div>
+        
+        <div class="form-section">
+            <div class="form-group">
+                <label for="nameInput">Nombre de la persona</label>
+                <input type="text" id="nameInput" placeholder="Ej: Juan García">
+            </div>
+            <div class="form-group">
+                <label for="dateInput">Fecha de cumpleaños</label>
+                <input type="date" id="dateInput">
+            </div>
+            <div class="button-group">
+                <button class="btn btn-primary" onclick="addBirthday()">Agregar cumpleaños</button>
+                <button class="btn btn-secondary" onclick="showExportInfo()">Exportar a Google</button>
+            </div>
+        </div>
+        
+        <div>
+            <h2 class="section-title">Próximos cumpleaños</h2>
+            <div id="birthdayList"></div>
+        </div>
+    </div>
+
+    <script>
+        const STORAGE_KEY = 'birthdays_data';
+        let deferredPrompt;
+
+        // Registrar Service Worker
+        if ('serviceWorker' in navigator) {
+            navigator.serviceWorker.register('sw.js').catch(err => {
+                console.log('Service Worker registration failed:', err);
+            });
+        }
+
+        // Mostrar banner de instalación
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('installBanner').classList.add('show');
+        });
+
+        function installApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then((choiceResult) => {
+                    if (choiceResult.outcome === 'accepted') {
+                        console.log('App instalada');
+                        document.getElementById('installBanner').classList.remove('show');
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        }
+
+        function loadBirthdays() {
+            const stored = localStorage.getItem(STORAGE_KEY);
+            return stored ? JSON.parse(stored) : [];
+        }
+
+        function saveBirthdays(birthdays) {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(birthdays));
+        }
+
+        function calculateAge(birthDate) {
+            const today = new Date();
+            const birth = new Date(birthDate);
+            let age = today.getFullYear() - birth.getFullYear();
+            const monthDiff = today.getMonth() - birth.getMonth();
+            if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birth.getDate())) {
+                age--;
+            }
+            return age;
+        }
+
+        function getDaysUntilBirthday(birthDate) {
+            const today = new Date();
+            const birth = new Date(birthDate);
+            const thisYearBday = new Date(today.getFullYear(), birth.getMonth(), birth.getDate());
+            
+            if (thisYearBday < today) {
+                thisYearBday.setFullYear(today.getFullYear() + 1);
+            }
+            
+            const diff = thisYearBday - today;
+            return Math.ceil(diff / (1000 * 60 * 60 * 24));
+        }
+
+        function isToday(birthDate) {
+            const today = new Date();
+            const birth = new Date(birthDate);
+            return today.getDate() === birth.getDate() && 
+                   today.getMonth() === birth.getMonth();
+        }
+
+        function formatDate(dateString) {
+            const options = { day: 'numeric', month: 'long', year: 'numeric' };
+            return new Date(dateString + 'T00:00:00').toLocaleDateString('es-ES', options);
+        }
+
+        function showNotification(message) {
+            const notif = document.createElement('div');
+            notif.className = 'notification';
+            notif.textContent = message;
+            document.body.appendChild(notif);
+            setTimeout(() => notif.remove(), 4000);
+        }
+
+        function addBirthday() {
+            const nameInput = document.getElementById('nameInput');
+            const dateInput = document.getElementById('dateInput');
+            
+            const name = nameInput.value.trim();
+            const date = dateInput.value;
+            
+            if (!name || !date) {
+                alert('Por favor completa todos los campos');
+                return;
+            }
+            
+            const birthdays = loadBirthdays();
+            birthdays.push({ name, date, id: Date.now() });
+            saveBirthdays(birthdays);
+            
+            nameInput.value = '';
+            dateInput.value = '';
+            
+            showNotification('✓ ' + name + ' agregado a tu lista');
+            renderBirthdays();
+        }
+
+        function deleteBirthday(id) {
+            const birthdays = loadBirthdays();
+            const index = birthdays.findIndex(b => b.id === id);
+            if (index > -1) {
+                birthdays.splice(index, 1);
+                saveBirthdays(birthdays);
+                renderBirthdays();
+            }
+        }
+
+        function generateGoogleCalendarLink(name, date) {
+            const birth = new Date(date);
+            const startDate = new Date(new Date().getFullYear(), birth.getMonth(), birth.getDate());
+            
+            const year = startDate.getFullYear();
+            const month = String(startDate.getMonth() + 1).padStart(2, '0');
+            const day = String(startDate.getDate()).padStart(2, '0');
+            
+            const startDateTime = year + month + day;
+            const endDateTime = year + month + String(parseInt(day) + 1).padStart(2, '0');
+            
+            const title = 'Cumpleaños ' + name;
+            const description = 'Recordatorio de cumpleaños';
+            
+            const url = 'https://calendar.google.com/calendar/u/0/r/eventedit?' +
+                'text=' + encodeURIComponent(title) +
+                '&dates=' + startDateTime + '/' + endDateTime +
+                '&details=' + encodeURIComponent(description) +
+                '&recur=RRULE:FREQ=YEARLY' +
+                '&trp=true';
+            
+            return url;
+        }
+
+        function showExportInfo() {
+            const birthdays = loadBirthdays();
+            if (birthdays.length === 0) {
+                alert('No hay cumpleaños para exportar');
+                return;
+            }
+            
+            let message = 'Para exportar a Google Calendar, haz clic en los botones de exportación en cada cumpleaño.\n\nSe abrirá Google Calendar pre-llenado con:\n- Nombre y fecha\n- Repetición anual\n- Todo el día\n\nSolo necesitas guardar el evento.\n\nCumpleaños disponibles:\n';
+            
+            birthdays.forEach(b => {
+                message += '\n✓ ' + b.name + ' (' + formatDate(b.date) + ')';
+            });
+            
+            alert(message);
+        }
+
+        function renderBirthdays() {
+            const birthdays = loadBirthdays();
+            const list = document.getElementById('birthdayList');
+            
+            if (birthdays.length === 0) {
+                list.innerHTML = '<div class="empty-state"><span class="empty-state-icon">📅</span><p>No hay cumpleaños registrados aún.<br>¡Agrega el primero!</p></div>';
+                return;
+            }
+            
+            const sorted = birthdays.sort((a, b) => {
+                return getDaysUntilBirthday(a.date) - getDaysUntilBirthday(b.date);
+            });
+            
+            list.innerHTML = sorted.map(birthday => {
+                const daysLeft = getDaysUntilBirthday(birthday.date);
+                const age = calculateAge(birthday.date);
+                const today = isToday(birthday.date);
+                const googleLink = generateGoogleCalendarLink(birthday.name, birthday.date);
+                
+                return `
+                    <div class="birthday-card">
+                        <div class="birthday-info">
+                            <div class="birthday-name">
+                                ${birthday.name}
+                                ${today ? '<span class="today-badge">¡HOY!</span>' : ''}
+                            </div>
+                            <div class="birthday-date">${formatDate(birthday.date)}</div>
+                            <div class="birthday-age">Cumplirá ${age + 1} años</div>
+                            <a href="${googleLink}" target="_blank" class="birthday-link">Exportar a Google Calendar →</a>
+                        </div>
+                        <div style="text-align: right; min-width: 80px;">
+                            <div class="days-left">${daysLeft}</div>
+                            <div class="days-label">día${daysLeft !== 1 ? 's' : ''}</div>
+                            <button class="btn-delete" onclick="deleteBirthday(${birthday.id})">✕</button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        renderBirthdays();
+    </script>
+</body>
+</html>
